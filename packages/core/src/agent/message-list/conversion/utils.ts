@@ -27,6 +27,10 @@ export function coreContentToString(content: CoreMessageV4['content']): string {
  * Uses cache keys for efficient comparison across different message formats.
  */
 export function messagesAreEqual(one: MessageInput, two: MessageInput): boolean {
+  // Role is part of message identity in every format below; without this a
+  // role change with identical content compares equal and gets dropped.
+  if (one.role !== two.role) return false;
+
   const oneUIV4 = TypeDetector.isAIV4UIMessage(one) && one;
   const twoUIV4 = TypeDetector.isAIV4UIMessage(two) && two;
   if (oneUIV4 && !twoUIV4) return false;
