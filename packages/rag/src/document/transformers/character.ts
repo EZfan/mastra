@@ -4,6 +4,15 @@ import type { BaseChunkOptions, CharacterChunkOptions, RecursiveChunkOptions } f
 import { TextTransformer } from './text';
 import type { LocatedChunk } from './text';
 
+// Append without spreading into push(): a long passage can produce more
+// chunks than the engine's argument limit, and push(...chunks) then throws
+// RangeError: Maximum call stack size exceeded.
+function appendAll<T>(target: T[], items: T[]): void {
+  for (const item of items) {
+    target.push(item);
+  }
+}
+
 function splitTextWithRegexWithStartIndexes(
   text: string,
   separator: string,
@@ -123,7 +132,7 @@ export class CharacterTransformer extends TextTransformer {
       } else {
         // If a single split is too large, split it further with overlap
         const subChunks = this.__splitChunk(split);
-        chunks.push(...subChunks);
+        appendAll(chunks, subChunks);
       }
     }
 
@@ -243,7 +252,7 @@ export class RecursiveCharacterTransformer extends TextTransformer {
         goodJoiners.push(joiners?.[index] ?? '');
       } else {
         if (goodSplits.length > 0) {
-          finalChunks.push(...merge());
+          appendAll(finalChunks, merge());
           goodSplits.length = 0;
           goodJoiners.length = 0;
         }
@@ -252,13 +261,13 @@ export class RecursiveCharacterTransformer extends TextTransformer {
         } else {
           // Recurse with the oversized piece's absolute start; the nested chunks come
           // back already rebased, so they must not be shifted again.
-          finalChunks.push(...this._splitTextWithStartIndexes(s.text, newSeparators, located.startIndex));
+          appendAll(finalChunks, this._splitTextWithStartIndexes(s.text, newSeparators, located.startIndex));
         }
       }
     });
 
     if (goodSplits.length > 0) {
-      finalChunks.push(...merge());
+      appendAll(finalChunks, merge());
     }
 
     return finalChunks;

@@ -250,3 +250,24 @@ describe('regex separators are rejoined with the matched text', () => {
     expect(transformer.splitText({ text: 'a|b|c' })).toEqual(['a|b|c']);
   });
 });
+
+describe('long passages producing many chunks', () => {
+  // 450 KB at maxSize 3 produces 150,000 chunks. Appending them with
+  // push(...chunks) passes that many arguments to one call and throws
+  // RangeError: Maximum call stack size exceeded.
+  const text = 'abc123'.repeat(75_000);
+
+  it('character strategy chunks a long passage without overflowing the call stack', () => {
+    const transformer = new CharacterTransformer({ maxSize: 3, overlap: 0, stripWhitespace: false });
+    const chunks = transformer.splitText({ text });
+    expect(chunks).toHaveLength(150_000);
+    expect(chunks.join('')).toBe(text);
+  });
+
+  it('recursive strategy chunks a long passage without overflowing the call stack', () => {
+    const transformer = new RecursiveCharacterTransformer({ maxSize: 3, overlap: 0, stripWhitespace: false });
+    const chunks = transformer.splitText({ text });
+    expect(chunks).toHaveLength(150_000);
+    expect(chunks.join('')).toBe(text);
+  });
+});
